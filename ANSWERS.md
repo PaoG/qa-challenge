@@ -5,12 +5,11 @@ Answer each question in a few sentences, in your own words. Replace each
 
 ## 1. Where did the AI get your tests or plan wrong, and how did you notice?
 
-_Write your answer here._
+Somethings needed to be done manually and the API didn't test that part accurately
 
 ## 2. Which defect would you have fixed first, and why?
 
-_Write your answer here._
-
+The API Parner reponse that is giving information of the client
 ## 3. With another day, what would you automate next, and why?
 
-_Write your answer here._
+Performace, load testing, we need more time

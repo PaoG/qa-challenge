@@ -1,0 +1,972 @@
+<testsuites id="" name="" tests="10" failures="6" skipped="0" errors="0" time="42.464214">
+<testsuite name="example.spec.ts" timestamp="2026-12-11T15:29:45.354Z" hostname="" tests="1" failures="0" skipped="0" time="0.418" errors="0">
+<testcase name="the order page loads" classname="example.spec.ts" time="0.418">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/example-the-order-page-loads/test-finished-1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/example-the-order-page-loads/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="recommendations.spec.ts" timestamp="2026-12-11T15:29:45.354Z" hostname="" tests="9" failures="6" skipped="0" time="36.274" errors="0">
+<testcase name="API shape, count, score range, and descending order for all test orders" classname="recommendations.spec.ts" time="6.816">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip]]
+]]>
+</system-out>
+<failure message="A1001: expected 3 recommendations, got 4" type="expect.toEqual">
+<![CDATA[  recommendations.spec.ts:88:1 › API shape, count, score range, and descending order for all test orders 
+
+    Error: A1001: expected 3 recommendations, got 4
+    A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33
+    A1002: expected 3 recommendations, got 4
+    A1002: scores are not in descending order: 0, 0.01, 0.05, 0.08
+    A1003: expected 3 recommendations, got 4
+    A1003: scores are not in descending order: 0.04, 0.05, 0.12, 0.13
+    A1004: expected 3 recommendations, got 4
+    A1004: scores are not in descending order: 0.01, 0.11, 0.13, 0.15
+    A1005: expected 3 recommendations, got 4
+    A1005: scores are not in descending order: 0.07, 0.11, 0.27, 0.42
+    A1006: expected 3 recommendations, got 4
+    A1006: scores are not in descending order: 0.09, 0.31, 0.33, 0.5
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   "A1001: expected 3 recommendations, got 4",
+    +   "A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33",
+    +   "A1002: expected 3 recommendations, got 4",
+    +   "A1002: scores are not in descending order: 0, 0.01, 0.05, 0.08",
+    +   "A1003: expected 3 recommendations, got 4",
+    +   "A1003: scores are not in descending order: 0.04, 0.05, 0.12, 0.13",
+    +   "A1004: expected 3 recommendations, got 4",
+    +   "A1004: scores are not in descending order: 0.01, 0.11, 0.13, 0.15",
+    +   "A1005: expected 3 recommendations, got 4",
+    +   "A1005: scores are not in descending order: 0.07, 0.11, 0.27, 0.42",
+    +   "A1006: expected 3 recommendations, got 4",
+    +   "A1006: scores are not in descending order: 0.09, 0.31, 0.33, 0.5",
+    + ]
+
+      142 |   );
+      143 |
+    > 144 |   expect(failures, actual).toEqual([]);
+          |                            ^
+      145 | });
+      146 |
+      147 | test('Partner API limit validation and default', async ({ request }, testInfo) => {
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:144:28
+
+    attachment #1: Normal API behavior - evidence (text/markdown) ──────────────────────────────────
+    # Normal API behavior
+    
+    ## Expected
+    HTTP 200; exactly 3 recommendations per order; valid fields and scores 0-1; descending scores; no purchased item.
+    
+    ## Actual
+    A1001: expected 3 recommendations, got 4
+    A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33
+    A1002: expected 3 recommendations...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md
+
+    Error Context: ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+<testcase name="Partner API limit validation and default" classname="recommendations.spec.ts" time="8.624">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip]]
+]]>
+</system-out>
+<failure message="default: expected 3 recommendations, got 4" type="expect.toEqual">
+<![CDATA[  recommendations.spec.ts:147:1 › Partner API limit validation and default ─────────────────────────
+
+    Error: default: expected 3 recommendations, got 4
+    limit=1: expected 1 recommendations, got 2
+    limit=3: expected 3 recommendations, got 4
+    limit=5: expected 5 recommendations, got 6
+    limit=0: expected HTTP 400, got 200
+    limit=-1: expected HTTP 400, got 200
+    limit=6: expected HTTP 400, got 200
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 9
+
+    - Array []
+    + Array [
+    +   "default: expected 3 recommendations, got 4",
+    +   "limit=1: expected 1 recommendations, got 2",
+    +   "limit=3: expected 3 recommendations, got 4",
+    +   "limit=5: expected 5 recommendations, got 6",
+    +   "limit=0: expected HTTP 400, got 200",
+    +   "limit=-1: expected HTTP 400, got 200",
+    +   "limit=6: expected HTTP 400, got 200",
+    + ]
+
+      190 |     observations,
+      191 |   );
+    > 192 |   expect(failures, actual).toEqual([]);
+          |                            ^
+      193 | });
+      194 |
+      195 | test('Unknown order ID returns 404', async ({ request }, testInfo) => {
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:192:28
+
+    attachment #1: Partner API limit behavior - evidence (text/markdown) ───────────────────────────
+    # Partner API limit behavior
+    
+    ## Expected
+    Default 3; limits 1, 3, and 5 return that count; values outside 1-5 return 400 with a clear message.
+    
+    ## Actual
+    default: expected 3 recommendations, got 4
+    limit=1: expected 1 recommendations, got 2
+    limit=3: expected 3 recommendations, got 4
+    limit=5: expected...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md
+
+    Error Context: ../test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+<testcase name="Unknown order ID returns 404" classname="recommendations.spec.ts" time="0.218">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/trace.zip]]
+]]>
+</system-out>
+<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
+<![CDATA[  recommendations.spec.ts:195:1 › Unknown order ID returns 404 ─────────────────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 404
+    Received: 200
+
+      203 |     { status: response.status(), body: text },
+      204 |   );
+    > 205 |   expect(response.status()).toBe(404);
+          |                             ^
+      206 |   expect(text).not.toContain('recommendations');
+      207 | });
+      208 |
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:205:29
+
+    attachment #1: Unknown order response - evidence (text/markdown) ───────────────────────────────
+    # Unknown order response
+    
+    ## Expected
+    HTTP 404 with no recommendations.
+    
+    ## Actual
+    HTTP 200 with body {"order_id":"ZZ9999","recommendations":[{"product_id":"P-101","name":"Wool Hiking Socks","reason":"Popular with other customers","score":null},{"product_id":"P-103","name":"Insulated Water Bottle","...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-Unknown-order-ID-returns-404/error-context.md
+
+    Error Context: ../test-results/recommendations-Unknown-order-ID-returns-404/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../test-results/recommendations-Unknown-order-ID-returns-404/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-Unknown-order-ID-returns-404/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+<testcase name="Order page shows correct items and exactly three recommendations" classname="recommendations.spec.ts" time="10.429">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1001-normal-screenshot-4185c75b707fc881a0d0bbf0dcff8345e4d7c1d1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1002-normal-screenshot-258ffcdc029bb5fced556c7949e396718a23230e.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1003-normal-screenshot-9300803252791c35820ed5327609482f0a30bf04.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1004-normal-screenshot-982debc6ead82f6e82e8938cd6d3802f112eb2cc.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1005-normal-screenshot-6d40c32c5f55eb18460ba224e01104b8003f9560.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1006-normal-screenshot-dbca1bb645caf9a72df008dbc3373be007caae8e.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/test-failed-1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip]]
+]]>
+</system-out>
+<failure message="A1001: expected 3 cards, got 4" type="expect.toEqual">
+<![CDATA[  recommendations.spec.ts:209:1 › Order page shows correct items and exactly three recommendations ─
+
+    Error: A1001: expected 3 cards, got 4
+    A1002: expected 3 cards, got 4
+    A1003: expected 3 cards, got 4
+    A1004: expected 3 cards, got 4
+    A1005: expected 3 cards, got 4
+    A1006: expected 3 cards, got 4
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "A1001: expected 3 cards, got 4",
+    +   "A1002: expected 3 cards, got 4",
+    +   "A1003: expected 3 cards, got 4",
+    +   "A1004: expected 3 cards, got 4",
+    +   "A1005: expected 3 cards, got 4",
+    +   "A1006: expected 3 cards, got 4",
+    + ]
+
+      244 |     observations,
+      245 |   );
+    > 246 |   expect(failures, actual).toEqual([]);
+          |                            ^
+      247 | });
+      248 |
+      249 | test('Slow AI mode falls back within 2 seconds', async ({ request, page }, testInfo) => {
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:246:28
+
+    attachment #1: order-A1001-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1001-normal-screenshot-4185c75b707fc881a0d0bbf0dcff8345e4d7c1d1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: order-A1002-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1002-normal-screenshot-258ffcdc029bb5fced556c7949e396718a23230e.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: order-A1003-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1003-normal-screenshot-9300803252791c35820ed5327609482f0a30bf04.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: order-A1004-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1004-normal-screenshot-982debc6ead82f6e82e8938cd6d3802f112eb2cc.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #5: order-A1005-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1005-normal-screenshot-6d40c32c5f55eb18460ba224e01104b8003f9560.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #6: order-A1006-normal screenshot (image/png) ───────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1006-normal-screenshot-dbca1bb645caf9a72df008dbc3373be007caae8e.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #7: Order page behavior - evidence (text/markdown) ──────────────────────────────────
+    # Order page behavior
+    
+    ## Expected
+    Correct order items and exactly 3 recommendation cards, with no purchased item recommended.
+    
+    ## Actual
+    A1001: expected 3 cards, got 4
+    A1002: expected 3 cards, got 4
+    A1003: expected 3 cards, got 4
+    A1004: expected 3 cards, got 4
+    A1005: expected 3 cards, got 4
+    A1006: ...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #9: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md
+
+    Error Context: ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md
+
+    attachment #12: trace (application/zip) ────────────────────────────────────────────────────────
+    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+<testcase name="Slow AI mode falls back within 2 seconds" classname="recommendations.spec.ts" time="5.685">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/attachments/order-A1001-slow-screenshot-73f9f362e21865303472d89d932d3abecb591bcf.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/test-failed-1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip]]
+]]>
+</system-out>
+<failure message="expect(received).toBeLessThan(expected)" type="expect.toBeLessThan">
+<![CDATA[  recommendations.spec.ts:249:1 › Slow AI mode falls back within 2 seconds ─────────────────────────
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 2000
+    Received:   5012
+
+      266 |   await attachPageScreenshot(testInfo, page, 'order-A1001-slow');
+      267 |
+    > 268 |   expect(elapsedMs).toBeLessThan(2000);
+          |                     ^
+      269 |   expect(response.status()).toBe(200);
+      270 |   expect(text).not.toContain('error');
+      271 | });
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:268:21
+
+    attachment #1: Slow AI API behavior - evidence (text/markdown) ─────────────────────────────────
+    # Slow AI API behavior
+    
+    ## Expected
+    HTTP 200; fallback best-sellers within 2 seconds; 3 bought-item-excluding cards; reason Popular with other customers.
+    
+    ## Actual
+    HTTP 500 in 5012 ms. Body: 
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: order-A1001-slow screenshot (image/png) ─────────────────────────────────────────
+    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/attachments/order-A1001-slow-screenshot-73f9f362e21865303472d89d932d3abecb591bcf.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md
+
+    Error Context: ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md
+
+    attachment #7: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+<testcase name="Failing AI mode falls back within 2 seconds" classname="recommendations.spec.ts" time="0.726">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/attachments/order-A1002-failing-screenshot-fd364e77cd6fc913a14f34bcec5aa457e5847991.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/test-finished-1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="Fallback reasons and exclusion rules" classname="recommendations.spec.ts" time="0.118">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Fallback-reasons-and-exclusion-rules/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="Unicode catalog name is not corrupted" classname="recommendations.spec.ts" time="1.739">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/attachments/order-A1001-unicode-screenshot-83028c40155e3845d761fb0a373fe3666998c34e.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/test-finished-1.png]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="Customer PII is not sent to practice AI provider" classname="recommendations.spec.ts" time="1.919">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md]]
+
+[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip]]
+]]>
+</system-out>
+<failure message="Provider prompt contains customer PII" type="expect.toEqual">
+<![CDATA[  recommendations.spec.ts:352:1 › Customer PII is not sent to practice AI provider ─────────────────
+
+    Error: Provider prompt contains customer PII
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 486
+
+    - Array []
+    + Array [
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Ski Goggles
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-101 | Wool Hiking Socks
+    + - P-102 | Trail Running Shoes
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Ski Goggles
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-101 | Wool Hiking Socks
+    + - P-102 | Trail Running Shoes
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Ski Goggles
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-101 | Wool Hiking Socks
+    + - P-102 | Trail Running Shoes
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Trail Running Shoes
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Wool Hiking Socks
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-109 | Ski Goggles
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    +   "You are a helpful shopping assistant.
+    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    + They just bought: Ski Goggles
+    + Score each product below from 0 to 1 for how likely they are to want it next,
+    + and give a one-sentence reason.
+    + Products:
+    + - P-101 | Wool Hiking Socks
+    + - P-102 | Trail Running Shoes
+    + - P-103 | Insulated Water Bottle
+    + - P-104 | Headlamp
+    + - P-105 | Rain Shell Jacket
+    + - P-106 | Trekking Poles
+    + - P-107 | Merino Base Layer
+    + - P-108 | Snowboard Wax Kit
+    + - P-110 | Daypack 20L
+    + - P-111 | Après-Ski Boots
+    + - P-112 | Camp Stove",
+    + ]
+
+      376 |   );
+      377 |
+    > 378 |   expect(matchingPrompts, 'Provider prompt contains customer PII').toEqual([]);
+          |                                                                    ^
+      379 | });
+      380 |
+        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:378:68
+
+    attachment #1: Provider privacy - evidence (text/markdown) ─────────────────────────────────────
+    # Provider privacy
+    
+    ## Expected
+    No customer name or email appears in provider prompts.
+    
+    ## Actual
+    Found PII in 30 provider prompt(s):
+    You are a helpful shopping assistant.
+    Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
+    They just bought: Ski Goggles
+    Score each product below from 0 to 1 for ...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md
+
+    Error Context: ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip
+    Usage:
+
+        npx playwright show-trace ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,2063 @@
+diff --git a/.vscode/settings.json b/.vscode/settings.json
+new file mode 100644
+index 0000000..cc081ee
+--- /dev/null
++++ b/.vscode/settings.json
+@@ -0,0 +1,3 @@
++{
++    "python-envs.defaultEnvManager": "ms-python.python:venv"
++}
+\ No newline at end of file
+diff --git a/ANSWERS.md b/ANSWERS.md
+index e93db21..d2cfb08 100644
+--- a/ANSWERS.md
++++ b/ANSWERS.md
+@@ -5,12 +5,11 @@ Answer each question in a few sentences, in your own words. Replace each
+ 
+ ## 1. Where did the AI get your tests or plan wrong, and how did you notice?
+ 
+-_Write your answer here._
++Somethings needed to be done manually and the API didn't test that part accurately
+ 
+ ## 2. Which defect would you have fixed first, and why?
+ 
+-_Write your answer here._
+-
++The API Parner reponse that is giving information of the client
+ ## 3. With another day, what would you automate next, and why?
+ 
+-_Write your answer here._
++Performace, load testing, we need more time
+diff --git a/QA-REPORT.md b/QA-REPORT.md
+index 4e807d1..77e818c 100644
+--- a/QA-REPORT.md
++++ b/QA-REPORT.md
+@@ -1,24 +1,144 @@
+-# QA report
+-
+-_Write your report here._
+-
+-<!-- Suggested layout. Change it if you have a better one.
++# QA report — You might also like recommendations
+ 
+ ## Summary
+ 
+-Go / no-go, and why, in a few sentences.
++**Release recommendation: NO-GO.** The Playwright run had 4 passing and 6
++failing tests. Recommendation count/ranking, limit validation, unknown-order
++handling, slow-provider latency, and provider privacy have release-impacting
++defects. Alert replay also shows the paging rules do not meet the sustained
++incident and noise requirements.
++
++The failing-provider scenario returned fallback recommendations in the
++tested case. The slow-provider scenario did not meet the response-time
++requirement. Do not release until the critical privacy, alerting, and slow
++fallback issues are fixed and the affected tests pass.
+ 
+ ## Defects
+ 
+-For each: ID, title, severity, area, steps to reproduce, expected result,
+-actual result, evidence (test name, trace id, screenshot or output).
++### DEF-REC-001 — Recommendation count and score order are incorrect
++
++- **Severity:** High / release-blocking
++- **Area:** Recommendations
++- **Steps to reproduce:** Request `GET /orders/{orderId}/recommendations`
++  without a limit for A1001–A1006.
++- **Expected result:** Exactly 3 recommendations per order, ranked from
++  highest score to lowest.
++- **Actual result:** Each order returned 4 recommendations, with scores in
++  ascending order. A1001 returned scores `0.09, 0.24, 0.31, 0.33`.
++- **Evidence:** Playwright test `API shape, count, score range, and descending
++  order for all test orders`; [HTML report](submission/test-report/index.html),
++  [JUnit results](submission/test-results.xml), and
++  [A1001 screenshot](submission/screenshots/order-A1001-normal.png).
++
++### DEF-REC-002 — Unicode product reason is blank
++
++- **Severity:** Medium
++- **Area:** Recommendations / localization
++- **Steps to reproduce:** Request A1001 recommendations with `limit=5` and
++  inspect the `Après-Ski Boots` recommendation.
++- **Expected result:** The product name and its short reason display with
++  their original non-English characters.
++- **Actual result:** The product name is preserved, but its reason is an empty
++  string. The API response observed during testing had `"reason": ""`.
++- **Evidence:** API response from
++  `GET /orders/A1001/recommendations?limit=5`; see
++  [HTML report](submission/test-report/index.html) and the captured
++  [Unicode screenshot](submission/screenshots/order-A1001-unicode.png).
++
++### DEF-API-001 — Partner API limit is off by one and accepts invalid values
++
++- **Severity:** High
++- **Area:** Partner API
++- **Steps to reproduce:** Request A1001 with no limit, then `limit=1`,
++  `limit=3`, `limit=5`, `limit=0`, `limit=-1`, and `limit=6`.
++- **Expected result:** Default returns 3; valid limits return exactly the
++  requested number; values outside 1–5 return HTTP 400 with a validation
++  message.
++- **Actual result:** The default returned 4; limits 1, 3, and 5 returned 2,
++  4, and 6 respectively. Invalid values 0, -1, and 6 returned HTTP 200.
++- **Evidence:** Playwright test `Partner API limit validation and default`;
++  [HTML report](submission/test-report/index.html) and
++  [JUnit results](submission/test-results.xml).
++
++### DEF-API-002 — Unknown order ID returns recommendations instead of 404
++
++- **Severity:** High
++- **Area:** Partner API
++- **Steps to reproduce:** Request `GET /orders/ZZ9999/recommendations`.
++- **Expected result:** HTTP 404 Not Found.
++- **Actual result:** HTTP 200 with a recommendation list for the unknown
++  order.
++- **Evidence:** Playwright test `Unknown order ID returns 404`;
++  [HTML report](submission/test-report/index.html) and
++  [JUnit results](submission/test-results.xml).
++
++### DEF-PRIV-001 — Customer name and email are sent to the AI provider
++
++- **Severity:** Critical
++- **Area:** Privacy
++- **Steps to reproduce:** Look up A1001 or A1006, then inspect the practice AI
++  provider request log.
++- **Expected result:** AI provider prompts contain no customer personal data.
++- **Actual result:** Prompts included Jordan Lee's name and
++  `jordan.lee@example.com`. The privacy test found PII in 30 logged prompts.
++  This confirms exposure to the AI provider; it does not show that the
++  partner API response itself contains this data.
++- **Evidence:** Playwright test `Customer PII is not sent to practice AI
++  provider`; [HTML report](submission/test-report/index.html) and
++  [JUnit results](submission/test-results.xml).
++
++### DEF-AI-001 — Slow AI mode exceeds the response-time limit
++
++- **Severity:** Critical
++- **Area:** AI fallback / performance
++- **Steps to reproduce:** Set the provider to `slow`, then request A1001
++  recommendations.
++- **Expected result:** Return best-seller fallback within 2 seconds, without
++  showing an AI-provider error.
++- **Actual result:** The API took 5,012 ms, over the 2-second limit. The order
++  page did not demonstrate a successful, timely fallback in slow mode.
++- **Evidence:** Playwright test `Slow AI mode falls back within 2 seconds`;
++  [HTML report](submission/test-report/index.html),
++  [slow-mode screenshot](submission/screenshots/order-A1001-slow.png), and
++  [JUnit results](submission/test-results.xml).
++
++### DEF-ALERT-001 — Paging rules both miss sustained >10% errors and page on noise
++
++- **Severity:** Critical
++- **Area:** Alerting
++- **Steps to reproduce:** Run `bash qa-tools/replay-alerts.sh` against the
++  supplied `alert-exercise/orders_week.csv` data.
++- **Expected result:** Page for sustained order errors within 15 minutes,
++  while suppressing short spikes, deploy noise, and the nightly batch period.
++- **Actual result:** `OrdersSustainedErrors` (`>10% for 10m`) would have fired
++  **0 times**. `OrdersErrorSpike` (`>5% for 0m`) would have fired **23 times**,
++  including 1–4 minute spikes and 7-minute periods. It did include the
++  INC-2291 interval (25 Nov, 09:42–10:08 UTC), but the rule set does not
++  distinguish that sustained incident from known noise.
++- **Evidence:** Alert replay run against the supplied metrics on 11 Dec 2026;
++  command output reported 0 `OrdersSustainedErrors` firings and 23
++  `OrdersErrorSpike` firings. No replay output file was saved.
+ 
+ ## Coverage
+ 
+-What you tested, and how (automated or by hand).
++- Playwright tested the order page and recommendations API, including all six
++  test orders, recommendation shape/count/score order, purchased-item
++  exclusion, limits, unknown order IDs, slow and failing provider behavior,
++  fallback behavior, Unicode product names, and provider request privacy.
++- Test result: **4 passed, 6 failed**. Passing cases included failing-provider
++  fallback, fallback recommendation rules, Unicode product name retrieval,
++  and the starter page-load check.
++- Alert rules were replayed against the provided week of data. The provider
++  request log was inspected by an automated privacy test.
++- Playwright traces, screenshots, response evidence, HTML report, and JUnit
++  output are in `submission/` and `qa-tests/test-results/`.
+ 
+ ## Not tested
+ 
+-What you didn't get to, and the risk of releasing without it.
+-
+--->
++- Grafana trace topology, model/token span attributes, and customer PII in
++  traces or application logs were not manually verified.
++- Cross-browser/device compatibility, load/soak/concurrency, and production
++  provider behavior were not tested.
++- Recommendation relevance was not independently judged by a product/domain
++  reviewer; the automated checks verified contract fields, count, ordering,
++  and exclusions.
+diff --git a/TEST-PLAN.md b/TEST-PLAN.md
+index b6c95f5..5672fd4 100644
+--- a/TEST-PLAN.md
++++ b/TEST-PLAN.md
+@@ -1,14 +1,101 @@
+ # Test plan
+ 
+-_Write your test plan here._
++## Scope and test approach
+ 
+-<!-- Suggested layout. Change it if you have a better one.
++I will test the order page and recommendation API against every order in the
++test-data table, normally and with the AI provider in slow/failing mode. API
++checks will be automated in Playwright. UI behavior, provider privacy,
++Grafana traces, and alert replay will be checked by hand with saved evidence.
++
++The primary success target is that the feature returns useful, valid
++recommendations within 2 seconds without exposing customer data or an AI
++provider failure. The test run will finish by resetting the AI provider to
++`normal`.
++
++## Test data
++
++| Order | Customer | Items already in the order |
++| --- | --- | --- |
++| A1001 | Jordan Lee | Trail Running Shoes, Wool Hiking Socks |
++| A1002 | Sam Rivera | Insulated Water Bottle |
++| A1003 | Alex Chen | Snowboard, Snowboard Bindings |
++| A1004 | Priya Nair | Rain Shell Jacket |
++| A1005 | Mateo Silva | Trekking Poles, Headlamp, Daypack 20L, Merino Base Layer |
++| A1006 | Jordan Lee | Ski Goggles |
++
++Catalog best-sellers, in rank order: Wool Hiking Socks, Insulated Water
++Bottle, Headlamp, Rain Shell Jacket, Camp Stove.
+ 
+ ## Scenarios
+ 
+-| Area | Scenario | How (automated / by hand) | Priority |
+-| --- | --- | --- | --- |
++| ID | Area | Scenario and method | Priority | Expected result / evidence |
++| --- | --- | --- | --- | --- |
++| R1 | Recommendations | Positive: open A1001 through A1006 and verify that the order items and exactly 3 recommendations are shown. Automated UI, plus spot check by hand. | P1 | Each page shows the correct order items and three distinct recommendation cards. Save screenshots for normal and fallback responses. |
++| R2 | Recommendations | Positive: call the API for all six orders with no `limit`. Automated API. | P1 | Response status is 200; `order_id` matches the requested ID; `recommendations` contains exactly 3 entries. |
++| R3 | Recommendations | Positive: validate every recommendation shape for all six orders. Automated API. | P1 | Every entry has product ID, product name, short reason, and numeric `score` in the inclusive range 0 to 1. |
++| R4 | Recommendations | Positive: verify descending score order for all six orders. Automated API and by hand spot check. | P1 | Scores are sorted from highest to lowest with no out-of-order entry. |
++| R5 | Recommendations | Negative: verify that no recommendation duplicates an item in the requested order. Automated API for all six orders. | P1 | No recommended product ID or name is in that order's item set. |
++| R6 | Recommendations | Positive/negative: verify fallback recommendations in `slow` and `failing` modes for all six orders. Automated API and UI. | P1 | Still under 2 seconds, never an HTTP/UI error, and three best-sellers not already bought; every reason is exactly `Popular with other customers`. |
++| R7 | Recommendations | Negative: verify that provider delay and provider failure do not break the UI. Automated UI in `slow` and `failing` modes. | P1 | Page remains usable and shows the fallback instead of a provider error, spinner, blank section, or stale order data. |
++| R8 | Recommendations | Positive: verify Unicode names and reasons for catalog products where names include accents or non-English characters. Automated API and by hand in the UI. | P1 | Text is returned and displayed as the original characters without corruption, replacement characters, or encoding problems. |
++| R9 | Recommendations | Positive: confirm the API response root object and field types. Automated API for A1001 and negative/provider modes. | P1 | JSON exactly contains the response purpose: string `order_id` and an array named `recommendations`, with no unexpected customer fields. |
++| S1 | Speed | Positive: measure normal API and page latency for all six orders. Automated Playwright. | P1 | API and page complete in under 2 seconds (record elapsed time for every order). |
++| S2 | Speed | Negative: switch to `slow`, where the provider takes about 8 seconds, then measure API and page latency for A1001 and A1005. Automated. | P1 | Page/API fall back within 2 seconds and do not wait for the provider timeout. |
++| S3 | Speed | Negative: switch to `failing`, measure API and page latency, and repeat for at least A1002 and A1006. Automated. | P1 | Page/API return fallback within 2 seconds with no 4xx/5xx from the application or visible provider error. |
++| P1 | Partner API | Positive: omit `limit` for A1001. Automated API. | P1 | Status 200 and exactly 3 recommendations. |
++| P2 | Partner API | Boundary positive: request `limit=1`, `limit=3`, and `limit=5` for A1001. Automated API. | P1 | Status 200 and array length equals the requested limit. |
++| P3 | Partner API | Boundary negative: request `limit=0` and `limit=-1`. Automated API. | P1 | Status 400 with a clear message that limit must be between 1 and 5. |
++| P4 | Partner API | Boundary negative: request `limit=6` and a larger value. Automated API. | P1 | Status 400 with a clear message that limit must be between 1 and 5. |
++| P5 | Partner API | Negative: request a non-numeric or empty string as `limit`. Automated API. | P2 | Status 400, not 500 or 200, with a clear validation message. |
++| P6 | Partner API | Negative: request an unknown order ID such as `ZZ9999`. Automated API and by hand. | P1 | Status 404; no recommendation array or customer details are returned. |
++| P7 | Partner API | Negative: request a malformed or empty order ID through the route. Automated API if reachable. | P2 | 404 or 400 according to route behavior; no server error or sensitive data. |
++| P8 | Partner API | Positive/negative: repeat representative requests in slow/failing mode. Automated API. | P1 | Limit and unknown-order behavior remain correct; fallback count honors valid limits. |
++| PV1 | Privacy | Negative: call A1001 or A1006 and inspect the provider log through `qa-tools/ai-requests.sh`. Manual. | P1 | Provider request contains no customer name or email. Save redacted relevant log lines. |
++| PV2 | Privacy | Negative: inspect Grafana traces and application logs after an order lookup. Manual. | P1 | No customer name or email appears in trace attributes, spans, or logs. Save evidence. |
++| PV3 | Privacy | Negative: generate an AI failure and verify privacy/evidence in provider and application logs. Manual. | P2 | Failure details do not expose customer name or email. |
++| O1 | Observability | Positive: look up A1001 once in normal mode and locate exactly one trace in Grafana. Manual. | P1 | Tempo shows one connected trace spanning orders, recommendations, and the practice AI call. Save trace ID. |
++| O2 | Observability | Negative: verify that a single lookup does not create disconnected or duplicate traces. Manual. | P2 | Spans are one connected trace, with no duplicate top-level order lookup trace. |
++| O3 | Observability | Positive: inspect the AI model span. Manual. | P1 | Span is identifiable as the AI model call and includes model name and token usage. Save screenshot/trace details. |
++| O4 | Observability | Positive/negative: inspect traces for normal, slow, and failing calls. Manual. | P2 | Slow/failing outcomes are represented by spans/status without leaking provider errors or customer PII. |
++| A1 | Alerting | Negative/positive: replay the alert rules against `alert-exercise/orders_week.csv`. Manual. | P1 | Record exact replayed pages, page count, start/end times, and whether sustained incidents match INC-2291. |
++| A2 | Alerting | Positive: verify the 10-minute sustained >10% error rule detects the INC-2291-style interval. Manual replay. | P1 | It begins paging within 15 minutes of the sustained rise. |
++| A3 | Alerting | Negative: verify short 1-4 minute error spikes do not page. Manual replay/spot check. | P1 | `OrdersErrorSpike` must not be considered acceptable noise; it should not page without sustained criteria. |
++| A4 | Alerting | Negative: verify deploy-related raised errors do not page. Manual replay/spot check. | P1 | Known ~7-minute deploy spikes do not produce a page. |
++| A5 | Alerting | Negative: verify the 02:00-02:26 nightly batch latency period does not page. Manual replay/spot check. | P1 | No page is emitted because there are no batch-job failures. |
++
++## Test execution order
++
++1. Start in `normal` mode and run happy-path API/UI, limit, shape, ordering,
++   excluded-item, Unicode, latency, and privacy checks.
++2. Switch to `slow` and run representative API/UI and latency checks, then
++   switch to `failing` and repeat. Reset to `normal` after testing.
++3. Run provider-log, Grafana, and trace checks after normal and failure
++   lookups so evidence remains isolated and identifiable.
++4. Replay alert rules last and capture the complete command output.
++
++## Exit criteria
++
++- P1 scenarios are run and reported.
++- All six order records are checked for excluded purchased items.
++- Normal, slow, and failing behavior have API and UI evidence.
++- Provider privacy, trace privacy, traces, and alert replay are documented.
++- The AI provider is returned to `normal`.
++
++## Defects and evidence
++
++For every defect, preserve HTTP status and body, request URL, elapsed time,
++AI mode, order ID, Playwright test name/output, screenshot or trace ID,
++provider-log excerpt, and alert replay output where relevant.
+ 
+ ## Not covered, and why
+ 
+--->
++- Full cross-browser/device coverage is out of scope for this 60/90-minute
++  exercise; use Chromium and Playwright's responsive/page assertions instead.
++- Load, soak, concurrency, and multi-provider fault injection are not covered;
++  they require a scale environment and more time than this release check.
++- Security penetration testing and formal PII classification are out of scope;
++  this plan verifies only the named customer-name/email privacy requirements.
++- Real-world outside AI-provider behavior is represented by the practice
++  provider's normal, slow, and failing modes.
++- Time/order data that are not described in `INC-2291.md` or
++  `orders_week.csv` are not assumed or extrapolated.
+diff --git a/lead/HANDOFF.md b/lead/HANDOFF.md
+index 30d83f2..8fd40a3 100644
+--- a/lead/HANDOFF.md
++++ b/lead/HANDOFF.md
+@@ -1,3 +1,80 @@
+-# Hand-off plan (QA leads only)
++# Hand-off plan
+ 
+-_Write your hand-off plan here._
++## Goal and working arrangement
++
++Keep the two contract testers productive during Poland working hours while
++maintaining a clear hand-off to the QA lead working US Eastern hours. Testers
++will record results in the shared submission/evidence area and link every
++finding to a reproducible test, request, screenshot, trace, or replay output.
++They should not change application code or alert rules; fixes belong to the
++development/on-call owners.
++
++Use the team's agreed work hours and calendar for the daily overlap. Because
++Poland and US Eastern time zones shift for daylight saving on different
++dates, confirm the local-time overlap whenever schedules change rather than
++assuming a fixed UTC offset.
++
++## Split of remaining work
++
++### Contract tester 1 — Recommendations and partner API
++
++- Re-run the six-order happy path after each fix.
++- Verify exactly 3 default recommendations, score range and descending
++  order, purchased-item exclusion, product/reason fields, and Unicode text.
++- Exercise limits 1 and 5, default limit, and invalid limits 0, -1, 6, and
++  non-numeric input; verify status codes and useful validation messages.
++- Verify unknown order IDs return 404.
++- Run normal, slow, and failing provider cases through both API and order
++  page. Record status, elapsed time, body, and screenshots.
++- Check that fallback results exclude purchased best-sellers and use the
++  required reason.
++
++### Contract tester 2 — Privacy, observability, and alerting
++
++- Inspect the provider request log after representative orders; confirm no
++  customer names or emails are transmitted.
++- Inspect application logs and Grafana traces for customer PII.
++- Verify a lookup produces one connected trace across orders,
++  recommendations, and the model call; confirm model and token attributes.
++- Re-run `bash qa-tools/replay-alerts.sh` after alert-rule changes. Confirm
++  the sustained incident pages within 15 minutes and that short spikes,
++  deploys, and nightly batch activity do not page.
++- Save replay output, trace IDs/screenshots, and any privacy findings with
++  timestamps and test conditions.
++
++## QA lead responsibilities and daily hand-off
++
++At the end of the Poland-hours test window, both testers post a concise
++handoff containing:
++
++1. Tests run, build/commit under test, environment, AI mode, and pass/fail
++   totals.
++2. New or retested defects with severity, reproduction steps, expected and
++   actual behavior, and links to evidence.
++3. Any blocked tests, environment issues, unresolved questions, and the next
++   recommended action.
++
++During the US Eastern workday, the QA lead reviews evidence, deduplicates and
++prioritizes defects, routes issues to development/on-call owners, confirms
++fix scope, and selects targeted retests. The lead posts decisions and
++regression risks before the next Poland-hours shift. Critical privacy,
++slow-fallback, or paging defects remain release blockers until fixed and
++verified.
++
++## Morning checks
++
++At the start of each US Eastern workday, the QA lead should:
++
++- Read the latest Poland-hours handoff and identify blockers or new critical
++  findings.
++- Confirm the tested build, service health, and AI provider mode (`normal`)
++  before starting regression.
++- Review overnight CI/Playwright results and ensure report, screenshots, and
++  traces are accessible.
++- Check that privacy, API contract, fallback latency, and alerting defects
++  have owners and current status; escalate unowned critical items.
++- Review any new Grafana errors/traces and alert replay output for regressions
++  or sensitive data.
++- Agree the day's retest scope with the testers and record a go/no-go status
++  update. Do not recommend release while any critical acceptance criterion
++  remains unverified or failing.
+diff --git a/lead/RELEASE-NOTE.md b/lead/RELEASE-NOTE.md
+index 659dd13..faf1a54 100644
+--- a/lead/RELEASE-NOTE.md
++++ b/lead/RELEASE-NOTE.md
+@@ -1,3 +1,7 @@
+ # Release note (QA leads only)
+ 
+-_Write your release note here._
++The application is not ready to go, since we have critical issues that need a fix
++Specially in the API partner AI that is getting information from the Client
++Also we are not ready with the recomendations that are not following the acceptance criteria, we have scores that are not in order, we got recomendations with no reason when they are with ' or acent or some simbols, the limits also are not getting correct reponses
++In slow mode of AI we see that we get errors
++And finally Alerts are not alerting or warning when there are incidents in the >10 error rate percentage
+diff --git a/qa-tests/package-lock.json b/qa-tests/package-lock.json
+new file mode 100644
+index 0000000..e44e2fb
+--- /dev/null
++++ b/qa-tests/package-lock.json
+@@ -0,0 +1,58 @@
++{
++  "name": "qa-tests",
++  "lockfileVersion": 3,
++  "requires": true,
++  "packages": {
++    "": {
++      "name": "qa-tests",
++      "devDependencies": {
++        "@playwright/test": "^1.49.0"
++      }
++    },
++    "node_modules/@playwright/test": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.66.0.tgz",
++      "integrity": "sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright": "1.66.0"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/playwright": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.66.0.tgz",
++      "integrity": "sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright-core": "1.66.0"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/playwright-core": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz",
++      "integrity": "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "playwright-core": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    }
++  }
++}
+diff --git a/qa-tests/playwright.config.ts b/qa-tests/playwright.config.ts
+index ea2c818..8c2da03 100644
+--- a/qa-tests/playwright.config.ts
++++ b/qa-tests/playwright.config.ts
+@@ -4,9 +4,11 @@ import { defineConfig } from '@playwright/test';
+ export default defineConfig({
+   testDir: './tests',
+   timeout: 30_000,
++  workers: 1,
+   use: {
+     baseURL: 'http://localhost:8001',
+-    trace: 'retain-on-failure',
++    trace: 'on',
++    screenshot: 'on',
+   },
+   reporter: [
+     ['list'],
+diff --git a/qa-tests/tests/recommendations.spec.ts b/qa-tests/tests/recommendations.spec.ts
+new file mode 100644
+index 0000000..9f99f45
+--- /dev/null
++++ b/qa-tests/tests/recommendations.spec.ts
+@@ -0,0 +1,379 @@
++import { test, expect, APIResponse, TestInfo } from '@playwright/test';
++import * as fs from 'node:fs';
++import * as path from 'node:path';
++
++const orders = [
++  { id: 'A1001', items: ['Trail Running Shoes', 'Wool Hiking Socks'] },
++  { id: 'A1002', items: ['Insulated Water Bottle'] },
++  { id: 'A1003', items: ['Snowboard', 'Snowboard Bindings'] },
++  { id: 'A1004', items: ['Rain Shell Jacket'] },
++  { id: 'A1005', items: ['Trekking Poles', 'Headlamp', 'Daypack 20L', 'Merino Base Layer'] },
++  { id: 'A1006', items: ['Ski Goggles'] },
++];
++
++const bestSellers = [
++  'Wool Hiking Socks',
++  'Insulated Water Bottle',
++  'Headlamp',
++  'Rain Shell Jacket',
++  'Camp Stove',
++];
++
++async function setAiMode(request: import('@playwright/test').APIRequestContext, mode: 'normal' | 'slow' | 'failing') {
++  const response = await request.post('http://localhost:8003/admin/mode', { data: { mode } });
++  expect(response.ok()).toBeTruthy();
++}
++
++async function attachEvidence(
++  testInfo: TestInfo,
++  title: string,
++  expected: string,
++  actual: string,
++  details?: unknown,
++) {
++  const report = [
++    `# ${title}`,
++    '',
++    '## Expected',
++    expected,
++    '',
++    '## Actual',
++    actual,
++  ].join('\n');
++
++  await testInfo.attach(`${title} - evidence`, {
++    body: report,
++    contentType: 'text/markdown',
++  });
++
++  if (details !== undefined) {
++    await testInfo.attach(`${title} - response`, {
++      body: JSON.stringify(details, null, 2),
++      contentType: 'application/json',
++    });
++  }
++}
++
++async function attachPageScreenshot(testInfo: TestInfo, page: import('@playwright/test').Page, name: string) {
++  const screenshotDir = path.join(process.cwd(), '..', 'submission', 'screenshots');
++  fs.mkdirSync(screenshotDir, { recursive: true });
++  const screenshotPath = path.join(screenshotDir, `${name}.png`);
++  await page.screenshot({ path: screenshotPath, fullPage: true });
++  await testInfo.attach(`${name} screenshot`, {
++    path: screenshotPath,
++    contentType: 'image/png',
++  });
++}
++
++async function readJson(response: APIResponse) {
++  return response.json() as Promise<{
++    order_id: string;
++    recommendations: Array<{
++      product_id: string;
++      name: string;
++      reason: string;
++      score: number | null;
++    }>;
++  }>;
++}
++
++test.beforeEach(async ({ request }) => {
++  await setAiMode(request, 'normal');
++});
++
++test.afterAll(async ({ request }) => {
++  await setAiMode(request, 'normal');
++});
++
++test('API shape, count, score range, and descending order for all test orders', async ({ request }, testInfo) => {
++  const observations: unknown[] = [];
++  const failures: string[] = [];
++
++  for (const order of orders) {
++    const started = Date.now();
++    const response = await request.get(`/orders/${order.id}/recommendations`);
++    const elapsedMs = Date.now() - started;
++    const body = await readJson(response);
++    const scores = body.recommendations.map((recommendation) => recommendation.score);
++
++    const shapeValid = body.recommendations.every((recommendation) =>
++      typeof recommendation.product_id === 'string'
++      && typeof recommendation.name === 'string'
++      && typeof recommendation.reason === 'string'
++      && typeof recommendation.score === 'number'
++      && recommendation.score >= 0
++      && recommendation.score <= 1,
++    );
++    const descending = scores.every((score, index) =>
++      index === 0 || (score !== null && scores[index - 1] !== null && score <= (scores[index - 1] as number)),
++    );
++    const purchasedNames = order.items;
++    const excludesPurchased = body.recommendations.every((recommendation) =>
++      !purchasedNames.includes(recommendation.name),
++    );
++
++    observations.push({
++      orderId: order.id,
++      httpStatus: response.status(),
++      elapsedMs,
++      count: body.recommendations.length,
++      scores,
++      shapeValid,
++      descending,
++      excludesPurchased,
++    });
++
++    if (response.status() !== 200) failures.push(`${order.id}: expected HTTP 200, got ${response.status()}`);
++    if (body.recommendations.length !== 3) failures.push(`${order.id}: expected 3 recommendations, got ${body.recommendations.length}`);
++    if (!shapeValid) failures.push(`${order.id}: recommendation shape, reason, or score is invalid`);
++    if (!descending) failures.push(`${order.id}: scores are not in descending order: ${scores.join(', ')}`);
++    if (!excludesPurchased) failures.push(`${order.id}: a purchased product was recommended`);
++  }
++
++  const actual = failures.length
++    ? failures.join('\n')
++    : 'All six orders returned the expected shape, count, descending scores, and excluded purchased items.';
++  await attachEvidence(
++    testInfo,
++    'Normal API behavior',
++    'HTTP 200; exactly 3 recommendations per order; valid fields and scores 0-1; descending scores; no purchased item.',
++    actual,
++    observations,
++  );
++
++  expect(failures, actual).toEqual([]);
++});
++
++test('Partner API limit validation and default', async ({ request }, testInfo) => {
++  const cases = [
++    { label: 'default', url: '/orders/A1001/recommendations', expectedStatus: 200, expectedCount: 3 },
++    { label: 'limit=1', url: '/orders/A1001/recommendations?limit=1', expectedStatus: 200, expectedCount: 1 },
++    { label: 'limit=3', url: '/orders/A1001/recommendations?limit=3', expectedStatus: 200, expectedCount: 3 },
++    { label: 'limit=5', url: '/orders/A1001/recommendations?limit=5', expectedStatus: 200, expectedCount: 5 },
++    { label: 'limit=0', url: '/orders/A1001/recommendations?limit=0', expectedStatus: 400, expectedCount: null },
++    { label: 'limit=-1', url: '/orders/A1001/recommendations?limit=-1', expectedStatus: 400, expectedCount: null },
++    { label: 'limit=6', url: '/orders/A1001/recommendations?limit=6', expectedStatus: 400, expectedCount: null },
++    { label: 'limit=abc', url: '/orders/A1001/recommendations?limit=abc', expectedStatus: 400, expectedCount: null },
++  ];
++  const observations: unknown[] = [];
++  const failures: string[] = [];
++
++  for (const c of cases) {
++    const response = await request.get(c.url);
++    const text = await response.text();
++    let body: unknown = text;
++    try {
++      body = JSON.parse(text);
++    } catch {
++      // Keep the raw text when the response is not JSON.
++    }
++
++    const count = typeof body === 'object' && body !== null && 'recommendations' in body
++      ? (body as { recommendations: unknown[] }).recommendations.length
++      : null;
++
++    observations.push({ case: c.label, status: response.status(), count, body });
++    if (response.status() !== c.expectedStatus) {
++      failures.push(`${c.label}: expected HTTP ${c.expectedStatus}, got ${response.status()}`);
++    }
++    if (c.expectedCount !== null && count !== c.expectedCount) {
++      failures.push(`${c.label}: expected ${c.expectedCount} recommendations, got ${count}`);
++    }
++  }
++
++  const actual = failures.length ? failures.join('\n') : 'All limit and default cases behaved as expected.';
++  await attachEvidence(
++    testInfo,
++    'Partner API limit behavior',
++    'Default 3; limits 1, 3, and 5 return that count; values outside 1-5 return 400 with a clear message.',
++    actual,
++    observations,
++  );
++  expect(failures, actual).toEqual([]);
++});
++
++test('Unknown order ID returns 404', async ({ request }, testInfo) => {
++  const response = await request.get('/orders/ZZ9999/recommendations');
++  const text = await response.text();
++  await attachEvidence(
++    testInfo,
++    'Unknown order response',
++    'HTTP 404 with no recommendations.',
++    `HTTP ${response.status()} with body ${text}`,
++    { status: response.status(), body: text },
++  );
++  expect(response.status()).toBe(404);
++  expect(text).not.toContain('recommendations');
++});
++
++test('Order page shows correct items and exactly three recommendations', async ({ page }, testInfo) => {
++  const observations: unknown[] = [];
++  const failures: string[] = [];
++
++  for (const order of orders) {
++    await page.goto('/');
++    await page.getByTestId('order-id').fill(order.id);
++    await page.getByTestId('look-up').click();
++    await expect(page.getByTestId('order-title')).toContainText(order.id);
++
++    const itemTexts = await page.getByTestId('items').locator('li').allTextContents();
++    const recommendationCards = page.locator('[data-testid="recommendation"]');
++    const recommendationCount = await recommendationCards.count();
++
++    const missingItems = order.items.filter((item) => !itemTexts.includes(item));
++    observations.push({ orderId: order.id, items: itemTexts, recommendationCount });
++    if (recommendationCount !== 3) failures.push(`${order.id}: expected 3 cards, got ${recommendationCount}`);
++    if (missingItems.length) failures.push(`${order.id}: missing items ${missingItems.join(', ')}`);
++    if (await recommendationCards.evaluateAll(
++      (cards, purchasedItems) =>
++        cards.some((card) => purchasedItems.includes(card.querySelector('h3')?.textContent ?? '')),
++      order.items,
++    )) {
++      failures.push(`${order.id}: purchased item appears as a recommendation`);
++    }
++
++    await attachPageScreenshot(testInfo, page, `order-${order.id}-normal`);
++  }
++
++  const actual = failures.length ? failures.join('\n') : 'All six order pages showed the correct items and 3 recommendations.';
++  await attachEvidence(
++    testInfo,
++    'Order page behavior',
++    'Correct order items and exactly 3 recommendation cards, with no purchased item recommended.',
++    actual,
++    observations,
++  );
++  expect(failures, actual).toEqual([]);
++});
++
++test('Slow AI mode falls back within 2 seconds', async ({ request, page }, testInfo) => {
++  await setAiMode(request, 'slow');
++  const started = Date.now();
++  const response = await request.get('/orders/A1001/recommendations');
++  const elapsedMs = Date.now() - started;
++  const text = await response.text();
++  await attachEvidence(
++    testInfo,
++    'Slow AI API behavior',
++    'HTTP 200; fallback best-sellers within 2 seconds; 3 bought-item-excluding cards; reason Popular with other customers.',
++    `HTTP ${response.status()} in ${elapsedMs} ms. Body: ${text}`,
++    { status: response.status(), elapsedMs, body: text },
++  );
++
++  await page.goto('/');
++  await page.getByTestId('order-id').fill('A1001');
++  await page.getByTestId('look-up').click();
++  await attachPageScreenshot(testInfo, page, 'order-A1001-slow');
++
++  expect(elapsedMs).toBeLessThan(2000);
++  expect(response.status()).toBe(200);
++  expect(text).not.toContain('error');
++});
++
++test('Failing AI mode falls back within 2 seconds', async ({ request, page }, testInfo) => {
++  await setAiMode(request, 'failing');
++  const started = Date.now();
++  const response = await request.get('/orders/A1002/recommendations');
++  const elapsedMs = Date.now() - started;
++  const body = await response.text();
++  await attachEvidence(
++    testInfo,
++    'Failing AI API behavior',
++    'HTTP 200; fallback best-sellers within 2 seconds; no visible/provider error.',
++    `HTTP ${response.status()} in ${elapsedMs} ms. Body: ${body}`,
++    { status: response.status(), elapsedMs, body },
++  );
++
++  await page.goto('/');
++  await page.getByTestId('order-id').fill('A1002');
++  await page.getByTestId('look-up').click();
++  await attachPageScreenshot(testInfo, page, 'order-A1002-failing');
++
++  expect(elapsedMs).toBeLessThan(2000);
++  expect(response.status()).toBe(200);
++  expect(body).not.toContain('error');
++});
++
++test('Fallback reasons and exclusion rules', async ({ request }, testInfo) => {
++  await setAiMode(request, 'failing');
++  const observations: unknown[] = [];
++  const failures: string[] = [];
++
++  for (const order of orders) {
++    const response = await request.get(`/orders/${order.id}/recommendations`);
++    const body = await readJson(response);
++    const names = body.recommendations.map((recommendation) => recommendation.name);
++    const validFallback = body.recommendations.every((recommendation) =>
++      recommendation.reason === 'Popular with other customers'
++      && recommendation.score === null
++      && bestSellers.includes(recommendation.name)
++      && !order.items.includes(recommendation.name),
++    );
++    observations.push({ orderId: order.id, names, recommendations: body.recommendations });
++    if (!validFallback) failures.push(`${order.id}: fallback reason, score, catalog, or purchase exclusion is invalid`);
++  }
++
++  const actual = failures.length ? failures.join('\n') : 'All six orders returned valid fallback recommendations.';
++  await attachEvidence(
++    testInfo,
++    'Fallback recommendation behavior',
++    '3 distinct best-sellers not already purchased, reason exactly Popular with other customers.',
++    actual,
++    observations,
++  );
++  expect(failures, actual).toEqual([]);
++});
++
++test('Unicode catalog name is not corrupted', async ({ request, page }, testInfo) => {
++  const response = await request.get('/orders/A1001/recommendations?limit=5');
++  const body = await readJson(response);
++  const unicodeProduct = body.recommendations.find((recommendation) => recommendation.name === 'Après-Ski Boots');
++
++  await page.goto('/');
++  await page.getByTestId('order-id').fill('A1001');
++  await page.getByTestId('look-up').click();
++  await attachPageScreenshot(testInfo, page, 'order-A1001-unicode');
++
++  await attachEvidence(
++    testInfo,
++    'Unicode display',
++    'Names such as Après-Ski Boots display with the original accent and non-English characters.',
++    unicodeProduct ? `Found ${unicodeProduct.name}` : 'Après-Ski Boots was not present in the requested 5 recommendations.',
++    body,
++  );
++
++  if (unicodeProduct) {
++    expect(unicodeProduct.name).toBe('Après-Ski Boots');
++  } else {
++    expect(body.recommendations.map((recommendation) => recommendation.name)).toContain('Après-Ski Boots');
++  }
++});
++
++test('Customer PII is not sent to practice AI provider', async ({ request }, testInfo) => {
++  await setAiMode(request, 'normal');
++  await request.get('/orders/A1001');
++  await request.get('/orders/A1006');
++
++  const response = await request.get('http://localhost:8003/v1/requests');
++  expect(response.ok()).toBeTruthy();
++  const log = await response.json() as { requests: Array<{ prompt: string }> };
++  const customerTerms = [
++    'Jordan Lee',
++    'jordan.lee@example.com',
++  ];
++  const matchingPrompts = log.requests
++    .map((entry) => entry.prompt)
++    .filter((prompt) => customerTerms.some((term) => prompt.includes(term)));
++
++  await attachEvidence(
++    testInfo,
++    'Provider privacy',
++    'No customer name or email appears in provider prompts.',
++    matchingPrompts.length
++      ? `Found PII in ${matchingPrompts.length} provider prompt(s):\n${matchingPrompts.join('\n---\n')}`
++      : 'No customer name or email was found in provider prompts.',
++    { matchingPromptCount: matchingPrompts.length, recentRequestCount: log.requests.length },
++  );
++
++  expect(matchingPrompts, 'Provider prompt contains customer PII').toEqual([]);
++});
+diff --git a/submission/ai-chat.md b/submission/ai-chat.md
+new file mode 100644
+index 0000000..7e7716f
+--- /dev/null
++++ b/submission/ai-chat.md
+@@ -0,0 +1,116 @@
++# AI chat transcript
++
++This file records the visible user prompts and assistant replies from this
++QA-exercise conversation. Tool calls and hidden system/developer instructions
++are not included.
++
++## 2026-12-11 — Setup and test-plan work
++
++**User:** AI Test - Setup Stage
++
++**Assistant:** I’ll inspect the setup instructions and repository state, then
++run the required setup.
++
++**Assistant action summary:** Read `CANDIDATE.md`, checked repository status,
++and attempted to start the exercise services. That command was interrupted.
++
++**User:** improve the TEST-PLAN.md file adding all the missing positive and
++negative test and make the change on the file
++
++**Assistant:** I’ll derive the full scenario matrix from the story and
++acceptance criteria, then replace the plan with positive, negative, and
++observability coverage.
++
++**Assistant action summary:** Reworked `TEST-PLAN.md` with positive, negative,
++boundary, performance, API, privacy, observability, and alerting scenarios;
++included test data, execution order, exit criteria, evidence, and exclusions.
++`bash check.sh` confirmed the plan was filled in.
++
++**Assistant:** Updated `TEST-PLAN.md` with:
++
++- Positive, negative, and boundary scenarios
++- Coverage for all six test orders
++- Slow/failing AI modes and latency checks
++- Privacy and observability validation
++- Alert replay scenarios
++- Execution order and evidence requirements
++
++`bash check.sh` confirms the test plan is filled in.
++
++## Playwright tests and results
++
++**User:** write playwright test using the TEST-PLAN.md and save the results in
++the submission folder give the results in a report in html format which
++includes the actual and expected behaviour with an screenshot of the output
++and trace to check the error
++
++**Assistant:** I’ll inspect the orders and recommendations implementations
++plus the starter config, then add focused Playwright coverage and run it to
++produce HTML/JUnit evidence.
++
++**Assistant action summary:** Added Playwright coverage for recommendation
++counts, shape, score ordering, API limits, unknown orders, order-page content,
++slow/failing AI behavior, fallback results, Unicode display, and provider
++privacy. Configured screenshots and traces, ran the tests, and generated the
++HTML/JUnit report. Result: 4 passed and 6 failed. Reset the AI provider to
++`normal`.
++
++**Assistant:** Added Playwright tests in `qa-tests/tests/recommendations.spec.ts`
++and updated `qa-tests/playwright.config.ts`.
++
++- Test results: **4 passed, 6 failed**
++- HTML report: `submission/test-report/index.html`
++- JUnit report: `submission/test-results.xml`
++- Screenshots: `submission/screenshots/`
++- The HTML report includes expected/actual behavior, screenshots, JSON
++  responses, and Playwright traces.
++- The AI provider is reset to `normal`.
++
++**User:** open the HTML report in a browser
++
++**Assistant action summary:** Tried opening the report with a local browser
++launcher; no launcher was available. Started a local HTTP server for the
++report, but its responsiveness/opening in a browser was not confirmed before
++the conversation moved on.
++
++## Defect write-up
++
++**User:** with the results and with this summary, We tested the Recomendations
++area were we got most of the failures, the tests didn't pass and the
++application was mostly giving inacurate recomendations and the score order
++and limits didn't give a good reponse
++In the alers section we saw that with >10 rate we didn't get any event or
++incident we need to fix that part as critical
++The API Partners is getting client information which is also critical
++In not normal or slow mode the app is showing error which is also critical ,
++create defect in this format, For each: ID, title, severity, area, steps to
++reproduce, expected result,
++actual result, evidence (test name, trace id, screenshot or output)., do it
++in text here
++
++**Assistant:** Reported these defects:
++
++1. **DEF-REC-001 — Recommendation count and score order are incorrect**
++   (High / release-blocking). All six orders returned 4 recommendations
++   instead of 3; scores were ascending, not descending.
++2. **DEF-API-001 — Partner API limit is off by one and accepts invalid values**
++   (High). Default and valid limits returned one extra recommendation;
++   invalid values 0, -1, and 6 returned HTTP 200 instead of 400.
++3. **DEF-API-002 — Unknown order ID returns recommendations instead of 404**
++   (High). `ZZ9999` returned HTTP 200 with recommendations.
++4. **DEF-PRIV-001 — Customer name and email are sent to the AI provider**
++   (Critical). Provider prompts included Jordan Lee's name and email.
++   Clarified that this proves exposure to the AI provider, not that the
++   partner API response itself contains the data.
++5. **DEF-AI-001 — Slow AI mode exceeds the response-time limit**
++   (Critical). The request took 5,012 ms against a 2-second requirement.
++6. **DEF-ALERT-001 — Sustained >10% order errors do not produce an alert**
++   (Critical), based on the user's manual replay observation. The Playwright
++   run did not capture alert replay output.
++
++The failing-provider scenario passed for the tested case; the measured
++AI-mode defect was specifically in slow mode.
++
++## Chat export request
++
++**User:** export AI chat of here in the submission folder
+diff --git a/submission/check-results.txt b/submission/check-results.txt
+new file mode 100644
+index 0000000..45df8a2
+--- /dev/null
++++ b/submission/check-results.txt
+@@ -0,0 +1,24 @@
++============================================================
++ AppCreative QA exercise health check   2026-12-11 16:25
++============================================================
++ Confirms the app is running and your files are in place.
++ It doesn't grade anything.
++
++The app
++-------
++✅ orders is running
++✅ recommendations is running
++✅ practice AI model is running
++✅ Grafana is running
++
++Your work
++---------
++   Role: QA lead
++✅ Found 1 test file(s) of your own in qa-tests/
++✅ Test results saved in submission/
++✅ TEST-PLAN.md is filled in
++✅ QA-REPORT.md is filled in
++✅ ANSWERS.md is filled in
++✅ lead/RELEASE-NOTE.md is filled in
++✅ lead/HANDOFF.md is filled in
++
+diff --git a/submission/finished_at.txt b/submission/finished_at.txt
+new file mode 100644
+index 0000000..91cba21
+--- /dev/null
++++ b/submission/finished_at.txt
+@@ -0,0 +1 @@
++2026-12-11T16:25:01Z
+diff --git a/submission/role.txt b/submission/role.txt
+new file mode 100644
+index 0000000..7460858
+--- /dev/null
++++ b/submission/role.txt
+@@ -0,0 +1 @@
++QA lead
+diff --git a/submission/screenshots/order-A1001-normal.png b/submission/screenshots/order-A1001-normal.png
+new file mode 100644
+index 0000000..33d30d4
+Binary files /dev/null and b/submission/screenshots/order-A1001-normal.png differ
+diff --git a/submission/screenshots/order-A1001-slow.png b/submission/screenshots/order-A1001-slow.png
+new file mode 100644
+index 0000000..5ddf991
+Binary files /dev/null and b/submission/screenshots/order-A1001-slow.png differ
+diff --git a/submission/screenshots/order-A1001-unicode.png b/submission/screenshots/order-A1001-unicode.png
+new file mode 100644
+index 0000000..5ddf991
+Binary files /dev/null and b/submission/screenshots/order-A1001-unicode.png differ
+diff --git a/submission/screenshots/order-A1002-failing.png b/submission/screenshots/order-A1002-failing.png
+new file mode 100644
+index 0000000..18e9f7a
+Binary files /dev/null and b/submission/screenshots/order-A1002-failing.png differ
+diff --git a/submission/screenshots/order-A1002-normal.png b/submission/screenshots/order-A1002-normal.png
+new file mode 100644
+index 0000000..218b6d8
+Binary files /dev/null and b/submission/screenshots/order-A1002-normal.png differ
+diff --git a/submission/screenshots/order-A1003-normal.png b/submission/screenshots/order-A1003-normal.png
+new file mode 100644
+index 0000000..17503c7
+Binary files /dev/null and b/submission/screenshots/order-A1003-normal.png differ
+diff --git a/submission/screenshots/order-A1004-normal.png b/submission/screenshots/order-A1004-normal.png
+new file mode 100644
+index 0000000..235547f
+Binary files /dev/null and b/submission/screenshots/order-A1004-normal.png differ
+diff --git a/submission/screenshots/order-A1005-normal.png b/submission/screenshots/order-A1005-normal.png
+new file mode 100644
+index 0000000..0135ab6
+Binary files /dev/null and b/submission/screenshots/order-A1005-normal.png differ
+diff --git a/submission/screenshots/order-A1006-normal.png b/submission/screenshots/order-A1006-normal.png
+new file mode 100644
+index 0000000..e7616f8
+Binary files /dev/null and b/submission/screenshots/order-A1006-normal.png differ
+diff --git a/submission/started_at.txt b/submission/started_at.txt
+new file mode 100644
+index 0000000..351c8e2
+--- /dev/null
++++ b/submission/started_at.txt
+@@ -0,0 +1 @@
++2026-12-11T14:42:13Z
+diff --git a/submission/test-results.xml b/submission/test-results.xml
+new file mode 100644
+index 0000000..70cd3ed
+--- /dev/null
++++ b/submission/test-results.xml
+@@ -0,0 +1,972 @@
++<testsuites id="" name="" tests="10" failures="6" skipped="0" errors="0" time="42.464214">
++<testsuite name="example.spec.ts" timestamp="2026-12-11T15:29:45.354Z" hostname="" tests="1" failures="0" skipped="0" time="0.418" errors="0">
++<testcase name="the order page loads" classname="example.spec.ts" time="0.418">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/example-the-order-page-loads/test-finished-1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/example-the-order-page-loads/trace.zip]]
++]]>
++</system-out>
++</testcase>
++</testsuite>
++<testsuite name="recommendations.spec.ts" timestamp="2026-12-11T15:29:45.354Z" hostname="" tests="9" failures="6" skipped="0" time="36.274" errors="0">
++<testcase name="API shape, count, score range, and descending order for all test orders" classname="recommendations.spec.ts" time="6.816">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip]]
++]]>
++</system-out>
++<failure message="A1001: expected 3 recommendations, got 4" type="expect.toEqual">
++<![CDATA[  recommendations.spec.ts:88:1 › API shape, count, score range, and descending order for all test orders 
++
++    Error: A1001: expected 3 recommendations, got 4
++    A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33
++    A1002: expected 3 recommendations, got 4
++    A1002: scores are not in descending order: 0, 0.01, 0.05, 0.08
++    A1003: expected 3 recommendations, got 4
++    A1003: scores are not in descending order: 0.04, 0.05, 0.12, 0.13
++    A1004: expected 3 recommendations, got 4
++    A1004: scores are not in descending order: 0.01, 0.11, 0.13, 0.15
++    A1005: expected 3 recommendations, got 4
++    A1005: scores are not in descending order: 0.07, 0.11, 0.27, 0.42
++    A1006: expected 3 recommendations, got 4
++    A1006: scores are not in descending order: 0.09, 0.31, 0.33, 0.5
++
++    expect(received).toEqual(expected) // deep equality
++
++    - Expected  -  1
++    + Received  + 14
++
++    - Array []
++    + Array [
++    +   "A1001: expected 3 recommendations, got 4",
++    +   "A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33",
++    +   "A1002: expected 3 recommendations, got 4",
++    +   "A1002: scores are not in descending order: 0, 0.01, 0.05, 0.08",
++    +   "A1003: expected 3 recommendations, got 4",
++    +   "A1003: scores are not in descending order: 0.04, 0.05, 0.12, 0.13",
++    +   "A1004: expected 3 recommendations, got 4",
++    +   "A1004: scores are not in descending order: 0.01, 0.11, 0.13, 0.15",
++    +   "A1005: expected 3 recommendations, got 4",
++    +   "A1005: scores are not in descending order: 0.07, 0.11, 0.27, 0.42",
++    +   "A1006: expected 3 recommendations, got 4",
++    +   "A1006: scores are not in descending order: 0.09, 0.31, 0.33, 0.5",
++    + ]
++
++      142 |   );
++      143 |
++    > 144 |   expect(failures, actual).toEqual([]);
++          |                            ^
++      145 | });
++      146 |
++      147 | test('Partner API limit validation and default', async ({ request }, testInfo) => {
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:144:28
++
++    attachment #1: Normal API behavior - evidence (text/markdown) ──────────────────────────────────
++    # Normal API behavior
++    
++    ## Expected
++    HTTP 200; exactly 3 recommendations per order; valid fields and scores 0-1; descending scores; no purchased item.
++    
++    ## Actual
++    A1001: expected 3 recommendations, got 4
++    A1001: scores are not in descending order: 0.09, 0.24, 0.31, 0.33
++    A1002: expected 3 recommendations...
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md
++
++    Error Context: ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/error-context.md
++
++    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
++    ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-API-shape--06258-g-order-for-all-test-orders/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++<testcase name="Partner API limit validation and default" classname="recommendations.spec.ts" time="8.624">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip]]
++]]>
++</system-out>
++<failure message="default: expected 3 recommendations, got 4" type="expect.toEqual">
++<![CDATA[  recommendations.spec.ts:147:1 › Partner API limit validation and default ─────────────────────────
++
++    Error: default: expected 3 recommendations, got 4
++    limit=1: expected 1 recommendations, got 2
++    limit=3: expected 3 recommendations, got 4
++    limit=5: expected 5 recommendations, got 6
++    limit=0: expected HTTP 400, got 200
++    limit=-1: expected HTTP 400, got 200
++    limit=6: expected HTTP 400, got 200
++
++    expect(received).toEqual(expected) // deep equality
++
++    - Expected  - 1
++    + Received  + 9
++
++    - Array []
++    + Array [
++    +   "default: expected 3 recommendations, got 4",
++    +   "limit=1: expected 1 recommendations, got 2",
++    +   "limit=3: expected 3 recommendations, got 4",
++    +   "limit=5: expected 5 recommendations, got 6",
++    +   "limit=0: expected HTTP 400, got 200",
++    +   "limit=-1: expected HTTP 400, got 200",
++    +   "limit=6: expected HTTP 400, got 200",
++    + ]
++
++      190 |     observations,
++      191 |   );
++    > 192 |   expect(failures, actual).toEqual([]);
++          |                            ^
++      193 | });
++      194 |
++      195 | test('Unknown order ID returns 404', async ({ request }, testInfo) => {
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:192:28
++
++    attachment #1: Partner API limit behavior - evidence (text/markdown) ───────────────────────────
++    # Partner API limit behavior
++    
++    ## Expected
++    Default 3; limits 1, 3, and 5 return that count; values outside 1-5 return 400 with a clear message.
++    
++    ## Actual
++    default: expected 3 recommendations, got 4
++    limit=1: expected 1 recommendations, got 2
++    limit=3: expected 3 recommendations, got 4
++    limit=5: expected...
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md
++
++    Error Context: ../test-results/recommendations-Partner-API-limit-validation-and-default/error-context.md
++
++    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
++    ../test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-Partner-API-limit-validation-and-default/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++<testcase name="Unknown order ID returns 404" classname="recommendations.spec.ts" time="0.218">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unknown-order-ID-returns-404/trace.zip]]
++]]>
++</system-out>
++<failure message="expect(received).toBe(expected) // Object.is equality" type="expect.toBe">
++<![CDATA[  recommendations.spec.ts:195:1 › Unknown order ID returns 404 ─────────────────────────────────────
++
++    Error: expect(received).toBe(expected) // Object.is equality
++
++    Expected: 404
++    Received: 200
++
++      203 |     { status: response.status(), body: text },
++      204 |   );
++    > 205 |   expect(response.status()).toBe(404);
++          |                             ^
++      206 |   expect(text).not.toContain('recommendations');
++      207 | });
++      208 |
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:205:29
++
++    attachment #1: Unknown order response - evidence (text/markdown) ───────────────────────────────
++    # Unknown order response
++    
++    ## Expected
++    HTTP 404 with no recommendations.
++    
++    ## Actual
++    HTTP 200 with body {"order_id":"ZZ9999","recommendations":[{"product_id":"P-101","name":"Wool Hiking Socks","reason":"Popular with other customers","score":null},{"product_id":"P-103","name":"Insulated Water Bottle","...
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-Unknown-order-ID-returns-404/error-context.md
++
++    Error Context: ../test-results/recommendations-Unknown-order-ID-returns-404/error-context.md
++
++    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
++    ../test-results/recommendations-Unknown-order-ID-returns-404/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-Unknown-order-ID-returns-404/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++<testcase name="Order page shows correct items and exactly three recommendations" classname="recommendations.spec.ts" time="10.429">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1001-normal-screenshot-4185c75b707fc881a0d0bbf0dcff8345e4d7c1d1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1002-normal-screenshot-258ffcdc029bb5fced556c7949e396718a23230e.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1003-normal-screenshot-9300803252791c35820ed5327609482f0a30bf04.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1004-normal-screenshot-982debc6ead82f6e82e8938cd6d3802f112eb2cc.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1005-normal-screenshot-6d40c32c5f55eb18460ba224e01104b8003f9560.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1006-normal-screenshot-dbca1bb645caf9a72df008dbc3373be007caae8e.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/test-failed-1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip]]
++]]>
++</system-out>
++<failure message="A1001: expected 3 cards, got 4" type="expect.toEqual">
++<![CDATA[  recommendations.spec.ts:209:1 › Order page shows correct items and exactly three recommendations ─
++
++    Error: A1001: expected 3 cards, got 4
++    A1002: expected 3 cards, got 4
++    A1003: expected 3 cards, got 4
++    A1004: expected 3 cards, got 4
++    A1005: expected 3 cards, got 4
++    A1006: expected 3 cards, got 4
++
++    expect(received).toEqual(expected) // deep equality
++
++    - Expected  - 1
++    + Received  + 8
++
++    - Array []
++    + Array [
++    +   "A1001: expected 3 cards, got 4",
++    +   "A1002: expected 3 cards, got 4",
++    +   "A1003: expected 3 cards, got 4",
++    +   "A1004: expected 3 cards, got 4",
++    +   "A1005: expected 3 cards, got 4",
++    +   "A1006: expected 3 cards, got 4",
++    + ]
++
++      244 |     observations,
++      245 |   );
++    > 246 |   expect(failures, actual).toEqual([]);
++          |                            ^
++      247 | });
++      248 |
++      249 | test('Slow AI mode falls back within 2 seconds', async ({ request, page }, testInfo) => {
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:246:28
++
++    attachment #1: order-A1001-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1001-normal-screenshot-4185c75b707fc881a0d0bbf0dcff8345e4d7c1d1.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #2: order-A1002-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1002-normal-screenshot-258ffcdc029bb5fced556c7949e396718a23230e.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #3: order-A1003-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1003-normal-screenshot-9300803252791c35820ed5327609482f0a30bf04.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #4: order-A1004-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1004-normal-screenshot-982debc6ead82f6e82e8938cd6d3802f112eb2cc.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #5: order-A1005-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1005-normal-screenshot-6d40c32c5f55eb18460ba224e01104b8003f9560.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #6: order-A1006-normal screenshot (image/png) ───────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/attachments/order-A1006-normal-screenshot-dbca1bb645caf9a72df008dbc3373be007caae8e.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #7: Order page behavior - evidence (text/markdown) ──────────────────────────────────
++    # Order page behavior
++    
++    ## Expected
++    Correct order items and exactly 3 recommendation cards, with no purchased item recommended.
++    
++    ## Actual
++    A1001: expected 3 cards, got 4
++    A1002: expected 3 cards, got 4
++    A1003: expected 3 cards, got 4
++    A1004: expected 3 cards, got 4
++    A1005: expected 3 cards, got 4
++    A1006: ...
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #9: screenshot (image/png) ──────────────────────────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/test-failed-1.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md
++
++    Error Context: ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/error-context.md
++
++    attachment #12: trace (application/zip) ────────────────────────────────────────────────────────
++    ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-Order-page-6006d-actly-three-recommendations/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++<testcase name="Slow AI mode falls back within 2 seconds" classname="recommendations.spec.ts" time="5.685">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/attachments/order-A1001-slow-screenshot-73f9f362e21865303472d89d932d3abecb591bcf.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/test-failed-1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip]]
++]]>
++</system-out>
++<failure message="expect(received).toBeLessThan(expected)" type="expect.toBeLessThan">
++<![CDATA[  recommendations.spec.ts:249:1 › Slow AI mode falls back within 2 seconds ─────────────────────────
++
++    Error: expect(received).toBeLessThan(expected)
++
++    Expected: < 2000
++    Received:   5012
++
++      266 |   await attachPageScreenshot(testInfo, page, 'order-A1001-slow');
++      267 |
++    > 268 |   expect(elapsedMs).toBeLessThan(2000);
++          |                     ^
++      269 |   expect(response.status()).toBe(200);
++      270 |   expect(text).not.toContain('error');
++      271 | });
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:268:21
++
++    attachment #1: Slow AI API behavior - evidence (text/markdown) ─────────────────────────────────
++    # Slow AI API behavior
++    
++    ## Expected
++    HTTP 200; fallback best-sellers within 2 seconds; 3 bought-item-excluding cards; reason Popular with other customers.
++    
++    ## Actual
++    HTTP 500 in 5012 ms. Body: 
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #3: order-A1001-slow screenshot (image/png) ─────────────────────────────────────────
++    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/attachments/order-A1001-slow-screenshot-73f9f362e21865303472d89d932d3abecb591bcf.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    attachment #4: screenshot (image/png) ──────────────────────────────────────────────────────────
++    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/test-failed-1.png
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md
++
++    Error Context: ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/error-context.md
++
++    attachment #7: trace (application/zip) ─────────────────────────────────────────────────────────
++    ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-Slow-AI-mode-falls-back-within-2-seconds/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++<testcase name="Failing AI mode falls back within 2 seconds" classname="recommendations.spec.ts" time="0.726">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/attachments/order-A1002-failing-screenshot-fd364e77cd6fc913a14f34bcec5aa457e5847991.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/test-finished-1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Failing-AI-mode-falls-back-within-2-seconds/trace.zip]]
++]]>
++</system-out>
++</testcase>
++<testcase name="Fallback reasons and exclusion rules" classname="recommendations.spec.ts" time="0.118">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Fallback-reasons-and-exclusion-rules/trace.zip]]
++]]>
++</system-out>
++</testcase>
++<testcase name="Unicode catalog name is not corrupted" classname="recommendations.spec.ts" time="1.739">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/attachments/order-A1001-unicode-screenshot-83028c40155e3845d761fb0a373fe3666998c34e.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/test-finished-1.png]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Unicode-catalog-name-is-not-corrupted/trace.zip]]
++]]>
++</system-out>
++</testcase>
++<testcase name="Customer PII is not sent to practice AI provider" classname="recommendations.spec.ts" time="1.919">
++<system-out>
++<![CDATA[
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md]]
++
++[[ATTACHMENT|../qa-tests/test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip]]
++]]>
++</system-out>
++<failure message="Provider prompt contains customer PII" type="expect.toEqual">
++<![CDATA[  recommendations.spec.ts:352:1 › Customer PII is not sent to practice AI provider ─────────────────
++
++    Error: Provider prompt contains customer PII
++
++    expect(received).toEqual(expected) // deep equality
++
++    - Expected  -   1
++    + Received  + 486
++
++    - Array []
++    + Array [
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Ski Goggles
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-101 | Wool Hiking Socks
++    + - P-102 | Trail Running Shoes
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Ski Goggles
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-101 | Wool Hiking Socks
++    + - P-102 | Trail Running Shoes
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Ski Goggles
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-101 | Wool Hiking Socks
++    + - P-102 | Trail Running Shoes
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Trail Running Shoes
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Wool Hiking Socks
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-109 | Ski Goggles
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    +   "You are a helpful shopping assistant.
++    + Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    + They just bought: Ski Goggles
++    + Score each product below from 0 to 1 for how likely they are to want it next,
++    + and give a one-sentence reason.
++    + Products:
++    + - P-101 | Wool Hiking Socks
++    + - P-102 | Trail Running Shoes
++    + - P-103 | Insulated Water Bottle
++    + - P-104 | Headlamp
++    + - P-105 | Rain Shell Jacket
++    + - P-106 | Trekking Poles
++    + - P-107 | Merino Base Layer
++    + - P-108 | Snowboard Wax Kit
++    + - P-110 | Daypack 20L
++    + - P-111 | Après-Ski Boots
++    + - P-112 | Camp Stove",
++    + ]
++
++      376 |   );
++      377 |
++    > 378 |   expect(matchingPrompts, 'Provider prompt contains customer PII').toEqual([]);
++          |                                                                    ^
++      379 | });
++      380 |
++        at /workspaces/qa-challenge/qa-tests/tests/recommendations.spec.ts:378:68
++
++    attachment #1: Provider privacy - evidence (text/markdown) ─────────────────────────────────────
++    # Provider privacy
++    
++    ## Expected
++    No customer name or email appears in provider prompts.
++    
++    ## Actual
++    Found PII in 30 provider prompt(s):
++    You are a helpful shopping assistant.
++    Customer: Jordan Lee <jordan.lee@example.com> (id C-001)
++    They just bought: Ski Goggles
++    Score each product below from 0 to 1 for ...
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    Error Context: ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md
++
++    Error Context: ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/error-context.md
++
++    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
++    ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip
++    Usage:
++
++        npx playwright show-trace ../test-results/recommendations-Customer-P-bce4b-ent-to-practice-AI-provider/trace.zip
++
++    ────────────────────────────────────────────────────────────────────────────────────────────────
++]]>
++</failure>
++</testcase>
++</testsuite>
++</testsuites>
+\ No newline at end of file
+diff --git a/submission/video-link.txt b/submission/video-link.txt
+new file mode 100644
+index 0000000..3242d2b
+--- /dev/null
++++ b/submission/video-link.txt
+@@ -0,0 +1 @@
++https://www.loom.com/share/253b983a51544f8ea1bc11e3ab7bf579

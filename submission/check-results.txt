@@ -1,0 +1,24 @@
+============================================================
+ AppCreative QA exercise health check   2026-12-11 16:25
+============================================================
+ Confirms the app is running and your files are in place.
+ It doesn't grade anything.
+
+The app
+-------
+✅ orders is running
+✅ recommendations is running
+✅ practice AI model is running
+✅ Grafana is running
+
+Your work
+---------
+   Role: QA lead
+✅ Found 1 test file(s) of your own in qa-tests/
+✅ Test results saved in submission/
+✅ TEST-PLAN.md is filled in
+✅ QA-REPORT.md is filled in
+✅ ANSWERS.md is filled in
+✅ lead/RELEASE-NOTE.md is filled in
+✅ lead/HANDOFF.md is filled in
+
