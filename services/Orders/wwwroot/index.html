@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ridgeline Outfitters · Your order</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f5f1; color: #1f2a24; }
+    header { background: #2f4a3a; color: #fff; padding: 16px 24px; font-weight: 600; letter-spacing: .02em; }
+    main { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; margin-bottom: 24px; }
+    input { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #b9c2bb; border-radius: 6px; }
+    button { padding: 10px 18px; font-size: 16px; border: 0; border-radius: 6px; background: #2f4a3a; color: #fff; cursor: pointer; }
+    .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .rec h3 { margin: 0 0 6px; font-size: 16px; }
+    .rec p { margin: 0; color: #55615a; font-size: 14px; }
+    .error { color: #a3261b; }
+    .muted { color: #6b756f; }
+  </style>
+</head>
+<body>
+  <header>Ridgeline Outfitters</header>
+  <main>
+    <form id="lookup">
+      <input id="order-id" data-testid="order-id" placeholder="Order number, e.g. A1001" aria-label="Order number">
+      <button type="submit" data-testid="look-up">Look up</button>
+    </form>
+    <div id="status" data-testid="status" class="muted"></div>
+    <section id="order" hidden>
+      <div class="card">
+        <h2 id="order-title" data-testid="order-title"></h2>
+        <ul id="items" data-testid="items"></ul>
+      </div>
+      <h2>You might also like</h2>
+      <div id="recs" class="recs" data-testid="recommendations"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('lookup');
+    const statusEl = document.getElementById('status');
+    const orderEl = document.getElementById('order');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const id = document.getElementById('order-id').value.trim();
+      orderEl.hidden = true;
+      statusEl.className = 'muted';
+      statusEl.textContent = 'Loading your order...';
+      try {
+        const res = await fetch(`/orders/${encodeURIComponent(id)}`);
+        if (res.status === 404) throw new Error(`We couldn't find order ${id}.`);
+        if (!res.ok) throw new Error('Something went wrong. Please try again.');
+        const data = await res.json();
+        document.getElementById('order-title').textContent = `Order ${data.order_id}`;
+        document.getElementById('items').innerHTML = '';
+        for (const item of data.items) {
+          const li = document.createElement('li');
+          li.textContent = item;
+          document.getElementById('items').appendChild(li);
+        }
+        const recs = document.getElementById('recs');
+        recs.innerHTML = '';
+        for (const rec of data.recommendations) {
+          const card = document.createElement('div');
+          card.className = 'card rec';
+          card.dataset.testid = 'recommendation';
+          card.dataset.productId = rec.product_id;
+          const h = document.createElement('h3');
+          h.textContent = rec.name;
+          const p = document.createElement('p');
+          p.textContent = rec.reason;
+          card.append(h, p);
+          recs.appendChild(card);
+        }
+        statusEl.textContent = '';
+        orderEl.hidden = false;
+      } catch (err) {
+        statusEl.className = 'error';
+        statusEl.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

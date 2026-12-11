@@ -1,0 +1,31 @@
+# Paging rules for the orders service, written after incident INC-2291.
+# They haven't gone live yet. Testing them is part of your job.
+#
+# Metrics (one value per minute, see orders_week.csv):
+#   orders_error_rate_percent      percent of requests that failed
+#   orders_p95_latency_ms          95th-percentile response time
+#   orders_requests_per_minute     traffic
+#
+# To see when each rule would have paged last week:
+#   bash qa-tools/replay-alerts.sh
+
+groups:
+  - name: orders
+    rules:
+      - alert: OrdersErrorSpike
+        expr: orders_error_rate_percent > 5
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "Orders error rate is above 5%"
+          runbook_url: "https://wiki.example.com/runbooks/orders-errors"
+
+      - alert: OrdersSustainedErrors
+        expr: orders_error_rate_percent > 10
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "Orders error rate has stayed high for 10 minutes"
+          runbook_url: "https://wiki.example.com/runbooks/orders-errors"
